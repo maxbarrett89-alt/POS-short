@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art Sale Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{ --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e1dc;
+    --accent:#2f4b7c; --accent-soft:#e8edf6; --ok:#2e7d4f; --ok-soft:#e5f3ea; --warn:#a15c00; --warn-soft:#fdf1df; --err:#b3261e; --err-soft:#fbe9e7; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#141416; --panel:#1d1d20; --ink:#ececee; --muted:#9c9ca3; --line:#33333a;
+    --accent:#8fb0ea; --accent-soft:#232c3d; --ok:#6fcf97; --ok-soft:#1d2e24; --warn:#f2b45a; --warn-soft:#33281a; --err:#f28b82; --err-soft:#3a2120; } }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px;gap:10px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0;font-weight:700}
+  .salename{color:var(--muted);font-size:13px}
+  nav{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{background:none;border:none;padding:11px 14px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
+  main{padding:16px 18px 80px;max-width:980px}
+  section{display:none} section.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=number],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  .scan{font-size:20px;padding:14px 14px;flex:1;min-width:200px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em}
+  .btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn{color:#10141c} }
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn.big{font-size:18px;padding:14px 22px}
+  .btn.danger{border-color:var(--err);background:transparent;color:var(--err)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+  .pay button{font:inherit;font-weight:600;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+  .pay button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .alert{border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;display:none}
+  .alert.on{display:block}
+  .alert.ok{background:var(--ok-soft);color:var(--ok)} .alert.warn{background:var(--warn-soft);color:var(--warn)} .alert.err{background:var(--err-soft);color:var(--err)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+  .artist{font-weight:600}
+  .sub{color:var(--muted);font-size:12.5px}
+  .price-in{width:90px;text-align:right}
+  .x{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 8px}
+  .totals{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:15px;margin-top:10px}
+  .totals .grand{font-size:22px;font-weight:700}
+  .empty{color:var(--muted);padding:18px 4px;text-align:center}
+  #reader{width:100%;max-width:420px;margin-top:10px;border-radius:10px;overflow:hidden}
+  .note{font-size:13px;color:var(--muted)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:var(--accent-soft);color:var(--accent)}
+  .pill.void{background:var(--err-soft);color:var(--err)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--muted)}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+  .manual{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .manual.on{display:block}
+  #rcptWrap{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto}
+  #rcptWrap.on{display:flex}
+  #rcptPanel{background:var(--panel);border-radius:14px;padding:16px;max-width:420px;width:100%}
+  #receipt{background:#fff;color:#000;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.35;padding:16px;border:1px solid #ddd;border-radius:6px}
+  #receipt .c{text-align:center} #receipt .r{display:flex;justify-content:space-between;gap:8px}
+  #receipt .hr{border-top:1px dashed #000;margin:8px 0} #receipt .big{font-size:16px;font-weight:700}
+  #receipt .small{font-size:11.5px}
+  @media print{
+    body *{visibility:hidden!important}
+    #receipt,#receipt *{visibility:visible!important}
+    #receipt{position:absolute;left:0;top:0;width:72mm;border:none;padding:0;font-size:12px}
+    @page{margin:4mm}
+  }
+  #lock{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  #lock.off{display:none}
+  #lock .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:380px;width:100%}
+  #lock h2{margin:0 0 6px;font-size:19px}
+  #lock input{width:100%;margin-top:10px;font-size:18px}
+</style>
+</head>
+<body>
+<div id="lock">
+  <form class="box" id="lockForm">
+    <h2>Art Sale Register</h2>
+    <p class="note" style="margin:0">Enter the register passcode to unlock.</p>
+    <div id="lockUrlWrap" style="display:none">
+      <p class="note" style="margin:12px 0 0">First time on this device: paste the backup web app URL from BACKUP-SETUP.md.</p>
+      <input type="text" id="lockUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    </div>
+    <input type="password" id="lockCode" placeholder="Passcode" autocomplete="current-password">
+    <button class="btn big" style="width:100%;margin-top:12px" type="submit">Unlock</button>
+    <div class="alert" id="lockAlert"></div>
+  </form>
+</div>
+<header>
+  <div><h1>Art Sale Register</h1><div class="salename" id="saleNameShow"></div></div>
+  <div style="text-align:right"><div class="note" id="catStatus"></div><div class="note" id="cloudStatus"></div><button class="btn ghost" id="lockBtn" style="padding:3px 10px;font-size:12px;margin-top:4px">Lock</button><a href="https://maxbarrett89-alt.github.io/art-label-studio/" class="note" style="color:var(--accent)">Label Studio ↗</a></div>
+</header>
+<nav id="tabs">
+  <button data-t="register" class="on">Register</button>
+  <button data-t="sales">Sales</button>
+  <button data-t="report">Artist totals</button>
+  <button data-t="setup">Setup</button>
+</nav>
+<main>
+
+<!-- REGISTER -->
+<section id="s-register" class="on">
+  <div class="card">
+    <div class="row">
+      <input type="text" id="scan" class="scan" placeholder="Scan or type SKU, then Enter" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn ghost" id="camBtn">📷 Camera</button>
+      <button class="btn ghost" id="manualBtn">+ Item without label</button>
+    </div>
+    <div id="reader"></div>
+    <div class="alert" id="scanAlert"></div>
+
+    <div class="manual" id="manualBox">
+      <div class="row" style="align-items:flex-end">
+        <label class="f">SKU (optional)<input type="text" id="mSku" style="width:150px"></label>
+        <label class="f">Artist<input type="text" id="mArtist" list="artistList" placeholder="Name or 'Artist unknown'" style="min-width:180px"></label>
+        <label class="f">What is it<input type="text" id="mTitle" placeholder="e.g. small watercolor" style="min-width:160px"></label>
+        <label class="f">Price<input type="number" id="mPrice" min="0" step="0.01" style="width:100px"></label>
+        <button class="btn" id="mAdd">Add to sale</button>
+      </div>
+      <datalist id="artistList"></datalist>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Current sale</h2>
+    <table>
+      <thead><tr><th>Piece</th><th>Artist</th><th class="num">Price</th><th></th></tr></thead>
+      <tbody id="cartRows"></tbody>
+    </table>
+    <div class="totals">
+      <span>Subtotal</span><span class="num" id="tSub">$0.00</span>
+      <span id="tTaxLabel">Tax</span><span class="num" id="tTax">$0.00</span>
+      <span class="grand">Total</span><span class="grand num" id="tTotal">$0.00</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Payment</h2>
+    <div class="pay" id="payBtns">
+      <button data-m="Cash">Cash</button><button data-m="Card">Card</button><button data-m="Venmo">Venmo</button>
+      <button data-m="Zelle">Zelle</button><button data-m="Cash App">Cash App</button><button data-m="Other">Other</button>
+    </div>
+    <div class="row" id="cashRow" style="margin-top:12px;display:none">
+      <label class="f">Cash received<input type="number" id="tendered" min="0" step="0.01" style="width:130px;font-size:18px"></label>
+      <div style="font-size:18px">Change: <b id="change">$0.00</b></div>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn ghost" id="clearCart">Clear sale</button>
+      <button class="btn big" id="complete" disabled>Complete sale</button>
+    </div>
+    <div class="alert" id="payAlert"></div>
+  </div>
+</section>
+
+<!-- SALES -->
+<section id="s-sales">
+  <div class="card">
+    <h2>Sales log</h2>
+    <p class="note">Every completed sale, newest first. Void a sale if it was rung up by mistake. Its pieces go back to available.</p>
+    <div id="salesList"></div>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section id="s-report">
+  <div class="card">
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="card">
+    <h2>By artist</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label class="f">Organization keeps (%)<input type="number" id="commission" min="0" max="100" step="1" style="width:100px"></label>
+      <span class="note">Payout = sales × (100% − this). Set 0 if artists keep everything.</span>
+    </div>
+    <div style="overflow-x:auto"><table id="artistTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>By payment method</h2>
+    <table id="methodTable"></table>
+  </div>
+  <div class="card">
+    <h2>Export</h2>
+    <div class="row">
+      <button class="btn" id="expLines">Every piece sold (CSV)</button>
+      <button class="btn ghost" id="expArtists">Artist payouts (CSV)</button>
+      <button class="btn ghost" id="expBackup">Full backup</button>
+    </div>
+    <p class="note">Export at the end of each sale day. The register only saves on this device, so a backup protects you if the browser is cleared.</p>
+    <div class="alert" id="expAlert"></div>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="s-setup">
+  <div class="card">
+    <h2>1 · Load your catalog</h2>
+    <p class="note">In the Art Catalog sheet, download the <b>Catalog</b> tab as a CSV and choose it here. The register looks up artist and price by SKU.</p>
+    <div class="row">
+      <input type="file" id="csvFile" accept=".csv,text/csv">
+      <button class="btn ghost" id="useLabelStudio" style="display:none">Use catalog from Label Studio</button>
+    </div>
+    <div class="alert" id="catAlert"></div>
+  </div>
+  <div class="card">
+    <h2>2 · Sale settings</h2>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Sale name<input type="text" id="saleName" placeholder="e.g. Short Center Holiday Art Sale" style="min-width:260px"></label>
+      <label class="f">Sales tax (%)<input type="number" id="taxPct" min="0" step="0.01" style="width:100px"></label>
+    </div>
+    <p class="note">Leave tax at 0 if prices already include tax or you don't collect it.</p>
+    <div class="row" style="align-items:flex-end;margin-top:10px">
+      <label class="f">Receipt header (organization)<input type="text" id="rcHead" placeholder="e.g. DDSO Short Center" style="min-width:240px"></label>
+      <label class="f">Receipt contact line<input type="text" id="rcContact" placeholder="Address, phone or website" style="min-width:240px"></label>
+    </div>
+    <div class="row" style="align-items:flex-end;margin-top:10px">
+      <label class="f" style="flex:1">Receipt footer message<input type="text" id="rcFoot" placeholder="Thank you for supporting local artists! All sales final." style="width:100%"></label>
+    </div>
+    <label class="chk" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="rcAuto"> Show the receipt automatically after each sale</label>
+  </div>
+  <div class="card">
+    <h2>3 · Automatic online backup (Google Sheet)</h2>
+    <p class="note">Required: the register only unlocks with the passcode set in your backup script. Each sale is sent to a Google Sheet as soon as it's completed. With no internet, sales wait on this device and send themselves when it comes back. Several devices can send to the same sheet. Set-up steps are in <b>BACKUP-SETUP.md</b> in the POS-short GitHub repo.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Google Apps Script web app URL<input type="text" id="cloudUrl" placeholder="https://script.google.com/macros/s/.../exec" style="min-width:320px"></label>
+      <label class="f">Passcode<input type="password" id="cloudCode" style="width:150px" autocomplete="off"></label>
+      <label class="f">This register's name<input type="text" id="deviceName" placeholder="e.g. Register 1" style="width:150px"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="cloudTest">Send test row</button>
+      <button class="btn ghost" id="cloudAll">Send all past sales</button>
+    </div>
+    <div class="alert" id="cloudAlert"></div>
+  </div>
+  <div class="card">
+    <h2>Restore or start over</h2>
+    <div class="row">
+      <label class="btn ghost" style="display:inline-block">Restore backup<input type="file" id="restoreFile" accept=".json" style="display:none"></label>
+      <button class="btn danger" id="resetSales">Clear all sales…</button>
+    </div>
+    <div class="alert" id="resetAlert"></div>
+  </div>
+</section>
+</main>
+<div id="rcptWrap">
+  <div id="rcptPanel">
+    <div id="receipt"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="rPrint">Print</button>
+      <input type="text" id="rTo" placeholder="Customer email or phone" style="flex:1;min-width:160px" inputmode="email">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" id="rEmail">Email</button>
+      <button class="btn ghost" id="rText">Text</button>
+      <button class="btn ghost" id="rCopy">Copy</button>
+      <button class="btn" id="rDone" style="margin-left:auto">Done</button>
+    </div>
+    <div class="alert" id="rAlert"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>'$'+(Math.round((n||0)*100)/100).toFixed(2);
+const money=s=>{const n=parseFloat(String(s||'').replace(/[^0-9.]/g,''));return isNaN(n)?null:n;};
+const artistName=a=>(a&&!/^unknown$/i.test(a.trim()))?a.trim():'Artist unknown';
+function show(id,text,kind){const el=$(id);el.textContent=text;el.className='alert on '+kind;}
+function hide(id){$(id).className='alert';}
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+
+let catalog=load('pos_catalog',[]);
+let sales=load('pos_sales',[]);
+let cart=load('pos_cart',[]);
+let settings=Object.assign({saleName:'',taxPct:0,commission:0,cloudUrl:'',device:'',code:'',codeHash:'',unlockedUntil:0,rcHead:'',rcContact:'',rcFoot:'Thank you for supporting local artists!',rcAuto:true},load('pos_settings',{}));
+let queue=load('pos_queue',[]);
+let method=null;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.t));
+  if(b.dataset.t==='sales') renderSales();
+  if(b.dataset.t==='report') renderReport();
+  if(b.dataset.t==='register') setTimeout(()=>$('scan').focus(),50);
+});
+
+/* ---------- catalog import ---------- */
+function parseCSV(text){const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true; else if(c===','){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';}
+    else f+=c;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(v=>v.trim()!==''));}
+const strip=s=>(s||'').replace(/\s*\([A-Z0-9]{1,5}\)\s*$/,'').trim();
+function importCSV(text,src){
+  const rows=parseCSV(text); if(rows.length<2) return show('catAlert','That file has no rows.','err');
+  const h=rows[0].map(x=>x.trim().toLowerCase()); const c=(...n)=>{for(const k of n){const i=h.indexOf(k.toLowerCase());if(i>=0)return i;}return -1;};
+  const C={sku:c('SKU'),title:c('Title / description','Title'),artist:c('Artist'),role:c('Short Center role','Short Center student'),price:c('Asking price','Price'),med:c('Medium'),med2:c('Medium 2'),status:c('Status')};
+  if(C.sku<0) return show('catAlert','No "SKU" column found. Export the Catalog tab of your Art Catalog sheet.','err');
+  const g=(r,k)=>C[k]>=0?(r[C[k]]||'').trim():'';
+  catalog=rows.slice(1).map(r=>({sku:g(r,'sku').toUpperCase(),title:g(r,'title')||'Untitled',artist:artistName(g(r,'artist')),role:g(r,'role'),price:money(g(r,'price')),medium:[strip(g(r,'med')),strip(g(r,'med2'))].filter(Boolean).join(' + '),status:g(r,'status')})).filter(i=>i.sku);
+  store('pos_catalog',catalog); renderCatStatus();
+  const noPrice=catalog.filter(i=>i.price==null).length;
+  show('catAlert',`Loaded ${catalog.length} pieces from ${src}.`+(noPrice?` ${noPrice} have no asking price; you'll type a price when you scan those.`:''), noPrice?'warn':'ok');
+}
+$('csvFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importCSV(r.result,f.name);r.readAsText(f);};
+const ls=load('als_items',null);
+if(Array.isArray(ls)&&ls.length){ $('useLabelStudio').style.display='inline-block';
+  $('useLabelStudio').onclick=()=>{ catalog=ls.map(i=>({sku:String(i.sku).toUpperCase(),title:i.title,artist:artistName(i.artist),role:i.role||'',price:i.price,medium:[i.medium,i.medium2].filter(Boolean).join(' + '),status:i.status})); store('pos_catalog',catalog); renderCatStatus(); show('catAlert',`Loaded ${catalog.length} pieces from Label Studio. (Short Center role isn't stored there; load the CSV to include it.)`,'ok'); };
+}
+function renderCatStatus(){ $('catStatus').textContent = catalog.length? `${catalog.length} pieces in catalog` : 'No catalog loaded: go to Setup';
+  $('artistList').innerHTML=[...new Set(catalog.map(i=>i.artist))].sort().map(a=>`<option value="${esc(a)}">`).join(''); }
+
+/* ---------- settings ---------- */
+$('saleName').value=settings.saleName; $('taxPct').value=settings.taxPct; $('commission').value=settings.commission;
+function saveSettings(){ settings.saleName=$('saleName').value.trim(); settings.taxPct=parseFloat($('taxPct').value)||0; settings.commission=Math.min(100,Math.max(0,parseFloat($('commission').value)||0)); store('pos_settings',settings); $('saleNameShow').textContent=settings.saleName; renderCart(); }
+['saleName','taxPct'].forEach(id=>$(id).oninput=saveSettings);
+$('rcHead').value=settings.rcHead; $('rcContact').value=settings.rcContact; $('rcFoot').value=settings.rcFoot; $('rcAuto').checked=settings.rcAuto!==false;
+['rcHead','rcContact','rcFoot'].forEach(id=>$(id).oninput=()=>{ settings[id]=$(id).value; store('pos_settings',settings); });
+$('rcAuto').onchange=()=>{ settings.rcAuto=$('rcAuto').checked; store('pos_settings',settings); };
+$('commission').oninput=()=>{saveSettings();renderReport();};
+
+/* ---------- sold lookup ---------- */
+function soldIn(sku){ for(const s of sales){ if(!s.voided && s.items.some(i=>i.sku===sku)) return s; } return null; }
+
+/* ---------- scanning ---------- */
+let pending=null;
+function beep(ok){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(), g=a.createGain(); o.frequency.value=ok?1200:300; g.gain.value=0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+(ok?0.09:0.25)); }catch(e){} }
+function handleCode(raw, force){
+  let code=String(raw||'').trim(); if(!code) return;
+  const m=code.match(/[A-Z]{2}-[A-Z]{2,4}-\d{3,}/i); if(m) code=m[0];
+  code=code.toUpperCase();
+  hide('scanAlert'); pending=null;
+  if(cart.some(i=>i.sku===code)){ beep(false); return show('scanAlert',`${code} is already in this sale.`,'warn'); }
+  const prev=soldIn(code);
+  if(prev && !force){ beep(false); pending=code;
+    const el=$('scanAlert'); el.className='alert on err';
+    el.innerHTML=`${esc(code)} was already sold in sale #${prev.id}. <button class="btn ghost" id="forceAdd" style="padding:4px 10px;margin-left:8px">Add anyway</button>`;
+    $('forceAdd').onclick=()=>handleCode(code,true); return; }
+  const item=catalog.find(i=>i.sku===code);
+  if(!item){ beep(false); openManual(code); return show('scanAlert',`${code} isn't in the catalog. Enter the artist and price below.`,'warn'); }
+  if(item.price==null){ beep(false); openManual(code,item); return show('scanAlert',`${code} has no price in the catalog. Enter the price below.`,'warn'); }
+  addToCart({sku:item.sku,title:item.title,artist:item.artist,role:item.role,medium:item.medium,price:item.price});
+  beep(true); show('scanAlert',`Added ${item.sku}: ${item.artist} · ${fmt(item.price)}`,'ok');
+}
+$('scan').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); handleCode($('scan').value); $('scan').value=''; } });
+
+/* camera */
+let cam=null, lastCam={code:'',t:0};
+async function startCam(){
+  if(typeof Html5Qrcode==='undefined') return show('scanAlert','Camera scanning library did not load.','err');
+  try{
+    const F=Html5QrcodeSupportedFormats;
+    cam=new Html5Qrcode('reader',{formatsToSupport:[F.QR_CODE,F.CODE_128],verbose:false});
+    await cam.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.min(320,w*0.85),height:Math.min(200,h*0.6)})},
+      txt=>{ const now=Date.now(); if(txt===lastCam.code && now-lastCam.t<2500) return; lastCam={code:txt,t:now}; handleCode(txt); },()=>{});
+    $('camBtn').textContent='■ Stop camera';
+  }catch(e){ cam=null; $('reader').innerHTML=''; show('scanAlert','The camera could not start. Allow camera access in your browser, or use the GitHub Pages version of this app (camera doesn\'t work inside Claude). You can still scan with a USB/Bluetooth scanner or type the SKU.','err'); }
+}
+async function stopCam(){ if(cam){ try{ await cam.stop(); cam.clear(); }catch(e){} cam=null; } $('camBtn').textContent='📷 Camera'; }
+$('camBtn').onclick=()=> cam?stopCam():startCam();
+
+/* manual */
+function openManual(sku,item){ $('manualBox').classList.add('on'); $('mSku').value=sku||''; $('mArtist').value=item?item.artist:''; $('mTitle').value=item?item.title:''; $('mPrice').value=''; (item?$('mPrice'):$('mArtist')).focus(); }
+$('manualBtn').onclick=()=>{ const on=$('manualBox').classList.toggle('on'); if(on){ openManual(''); } };
+$('mAdd').onclick=()=>{
+  const price=parseFloat($('mPrice').value); const artist=artistName($('mArtist').value);
+  if(isNaN(price)||price<0) return show('scanAlert','Enter a price for this item.','err');
+  const sku=($('mSku').value.trim().toUpperCase())||('NOLABEL-'+Date.now().toString().slice(-6));
+  if(cart.some(i=>i.sku===sku)) return show('scanAlert',`${sku} is already in this sale.`,'warn');
+  const cat=catalog.find(i=>i.sku===sku);
+  addToCart({sku,title:$('mTitle').value.trim()||(cat?cat.title:'Item without label'),artist,role:cat?cat.role:'',medium:cat?cat.medium:'',price,manual:true});
+  $('manualBox').classList.remove('on'); show('scanAlert',`Added ${artist} · ${fmt(price)}`,'ok'); $('scan').focus();
+};
+$('mPrice').addEventListener('keydown',e=>{ if(e.key==='Enter') $('mAdd').click(); });
+
+/* ---------- cart ---------- */
+function addToCart(i){ cart.push(i); store('pos_cart',cart); renderCart(); }
+function totals(items){ const sub=items.reduce((a,i)=>a+(+i.price||0),0); const tax=Math.round(sub*(settings.taxPct||0))/100; return {sub,tax,total:Math.round((sub+tax)*100)/100}; }
+function renderCart(){
+  $('cartRows').innerHTML = cart.length? cart.map((i,k)=>`<tr>
+     <td><div>${esc(i.title)}</div><div class="sub mono">${esc(i.sku)}${i.medium?' · '+esc(i.medium):''}</div></td>
+     <td><span class="artist">${esc(i.artist)}</span>${i.role?`<div class="sub">${esc(i.role)}</div>`:''}</td>
+     <td class="num"><input type="number" class="price-in" data-k="${k}" value="${(+i.price).toFixed(2)}" min="0" step="0.01"></td>
+     <td><button class="x" data-del="${k}" title="Remove">×</button></td></tr>`).join('')
+    : `<tr><td colspan="4" class="empty">Scan a label to start a sale.</td></tr>`;
+  const t=totals(cart);
+  $('tSub').textContent=fmt(t.sub); $('tTax').textContent=fmt(t.tax); $('tTotal').textContent=fmt(t.total);
+  $('tTaxLabel').textContent=`Tax (${settings.taxPct||0}%)`;
+  $('complete').disabled=!cart.length||!method; updateChange();
+}
+$('cartRows').addEventListener('input',e=>{ const k=e.target.dataset.k; if(k==null) return; const v=parseFloat(e.target.value); cart[k].price=isNaN(v)?0:v; store('pos_cart',cart); const t=totals(cart); $('tSub').textContent=fmt(t.sub); $('tTax').textContent=fmt(t.tax); $('tTotal').textContent=fmt(t.total); updateChange(); });
+$('cartRows').addEventListener('click',e=>{ const k=e.target.dataset.del; if(k==null) return; cart.splice(+k,1); store('pos_cart',cart); renderCart(); });
+let clearArmed=false;
+$('clearCart').onclick=()=>{ if(!cart.length) return; if(!clearArmed){ clearArmed=true; $('clearCart').textContent='Tap again to clear'; setTimeout(()=>{clearArmed=false;$('clearCart').textContent='Clear sale';},3000); return; } cart=[]; store('pos_cart',cart); clearArmed=false; $('clearCart').textContent='Clear sale'; renderCart(); hide('scanAlert'); };
+
+/* ---------- payment ---------- */
+$('payBtns').onclick=e=>{ const m=e.target.dataset.m; if(!m) return; method=m; document.querySelectorAll('#payBtns button').forEach(b=>b.classList.toggle('on',b.dataset.m===m)); $('cashRow').style.display=m==='Cash'?'flex':'none'; if(m==='Cash') $('tendered').focus(); renderCart(); };
+function updateChange(){ const t=totals(cart).total, g=parseFloat($('tendered').value); $('change').textContent = isNaN(g)?'$0.00': (g>=t? fmt(g-t) : 'short '+fmt(t-g)); }
+$('tendered').oninput=updateChange;
+$('complete').onclick=()=>{
+  if(!cart.length||!method) return;
+  const t=totals(cart), g=parseFloat($('tendered').value);
+  if(method==='Cash' && !isNaN(g) && g<t.total) return show('payAlert',`Cash received is ${fmt(t.total-g)} short.`,'err');
+  const id=(sales.reduce((m,s)=>Math.max(m,s.id),0))+1;
+  const sale={id,time:new Date().toISOString(),items:cart.map(i=>Object.assign({},i,{price:+i.price||0})),sub:t.sub,tax:t.tax,total:t.total,method,tendered:method==='Cash'&&!isNaN(g)?g:null,voided:false};
+  sales.push(sale); store('pos_sales',sales); enqueue(sale,'Sale');
+  cart=[]; store('pos_cart',cart); method=null; $('tendered').value=''; $('cashRow').style.display='none';
+  document.querySelectorAll('#payBtns button').forEach(b=>b.classList.remove('on'));
+  renderCart(); hide('scanAlert');
+  const el=$('payAlert'); el.className='alert on ok';
+  el.innerHTML=`Sale #${id} complete: ${fmt(sale.total)} by ${esc(sale.method)}`+(sale.tendered!=null?` · change ${fmt(sale.tendered-sale.total)}`:'')+` <button class="btn ghost" style="padding:4px 10px;margin-left:8px" onclick="openReceipt(${id})">Receipt</button>`;
+  if(settings.rcAuto!==false) openReceipt(id); else $('scan').focus();
+};
+
+/* ---------- sales log ---------- */
+function renderSales(){
+  const list=[...sales].reverse();
+  $('salesList').innerHTML = list.length? `<table><thead><tr><th>#</th><th>Time</th><th>Pieces</th><th>Payment</th><th class="num">Total</th><th></th></tr></thead><tbody>`+
+    list.map(s=>`<tr><td>${s.id}</td><td>${new Date(s.time).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td>
+      <td>${s.items.map(i=>`<div>${esc(i.artist)} · ${fmt(i.price)} <span class="sub mono">${esc(i.sku)}</span></div>`).join('')}</td>
+      <td>${esc(s.method)}${s.voided?' <span class="pill void">voided</span>':''}</td><td class="num">${fmt(s.total)}</td>
+      <td style="white-space:nowrap"><button class="btn ghost" data-rcpt="${s.id}" style="padding:4px 10px">Receipt</button> ${s.voided?`<button class="btn ghost" data-unvoid="${s.id}" style="padding:4px 10px">Restore</button>`:`<button class="btn danger" data-void="${s.id}" style="padding:4px 10px">Void</button>`}</td></tr>`).join('')+`</tbody></table>`
+    : '<p class="empty">No sales yet.</p>';
+}
+let voidArmed=null;
+$('salesList').onclick=e=>{
+  const v=e.target.dataset.void, u=e.target.dataset.unvoid;
+  if(e.target.dataset.rcpt){ openReceipt(+e.target.dataset.rcpt); return; }
+  if(v){ if(voidArmed!==v){ voidArmed=v; e.target.textContent='Tap to confirm'; setTimeout(()=>{ if(voidArmed===v){voidArmed=null; renderSales();} },3000); return; }
+    const sv=sales.find(s=>s.id==v); sv.voided=true; voidArmed=null; store('pos_sales',sales); enqueue(sv,'Voided'); renderSales(); }
+  if(u){ const su=sales.find(s=>s.id==u); su.voided=false; store('pos_sales',sales); enqueue(su,'Restored'); renderSales(); }
+};
+
+/* ---------- report ---------- */
+function liveItems(){ const out=[]; sales.filter(s=>!s.voided).forEach(s=>s.items.forEach(i=>out.push(Object.assign({sale:s.id,time:s.time,method:s.method},i)))); return out; }
+function byArtist(){
+  const m=new Map(); const pct=(settings.commission||0)/100;
+  liveItems().forEach(i=>{ const k=i.artist; if(!m.has(k)) m.set(k,{artist:k,role:i.role||'',count:0,total:0}); const r=m.get(k); r.count++; r.total+=i.price; if(!r.role&&i.role) r.role=i.role; });
+  return [...m.values()].map(r=>Object.assign(r,{org:Math.round(r.total*pct*100)/100,payout:Math.round(r.total*(1-pct)*100)/100})).sort((a,b)=>b.total-a.total);
+}
+function renderReport(){
+  const live=sales.filter(s=>!s.voided), items=liveItems();
+  const gross=live.reduce((a,s)=>a+s.total,0), tax=live.reduce((a,s)=>a+s.tax,0);
+  $('stats').innerHTML=[[fmt(gross),'Total taken in'],[items.length,'Pieces sold'],[live.length,'Sales'],[fmt(tax),'Tax collected']].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const rows=byArtist();
+  $('artistTable').innerHTML = rows.length? `<thead><tr><th>Artist</th><th>Short Center role</th><th class="num">Pieces</th><th class="num">Sales</th><th class="num">Org keeps</th><th class="num">Artist payout</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td class="artist">${esc(r.artist)}</td><td>${esc(r.role)}</td><td class="num">${r.count}</td><td class="num">${fmt(r.total)}</td><td class="num">${fmt(r.org)}</td><td class="num"><b>${fmt(r.payout)}</b></td></tr>`).join('')+'</tbody>'
+    : '<tbody><tr><td class="empty">No sales yet.</td></tr></tbody>';
+  const mm=new Map(); live.forEach(s=>{ const r=mm.get(s.method)||{n:0,t:0}; r.n++; r.t+=s.total; mm.set(s.method,r); });
+  $('methodTable').innerHTML = mm.size? '<thead><tr><th>Method</th><th class="num">Sales</th><th class="num">Total</th></tr></thead><tbody>'+[...mm].map(([k,r])=>`<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmt(r.t)}</td></tr>`).join('')+'</tbody>' : '<tbody><tr><td class="empty">No sales yet.</td></tr></tbody>';
+}
+
+/* ---------- export ---------- */
+const cell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+const toCSV=rows=>rows.map(r=>r.map(cell).join(',')).join('\r\n');
+const stamp=()=>new Date().toISOString().slice(0,10);
+let downloads=null; (async()=>{ try{ if(window.claude&&claude.use) downloads=await claude.use('downloads'); }catch(e){} })();
+async function save(filename,data,alertId){
+  if(downloads){ try{ await downloads.save({filename,data}); return show(alertId,`Saved ${filename}.`,'ok'); }catch(e){ return show(alertId,e&&e.code==='declined'?'Download cancelled.':'Download failed ('+(e.code||e.message)+').', 'warn'); } }
+  try{ const blob=new Blob([data],{type:filename.endsWith('.json')?'application/json':'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); show(alertId,`Saved ${filename}.`,'ok'); }
+  catch(e){ show(alertId,'Download failed: '+e.message,'err'); }
+}
+$('expLines').onclick=()=>{ const it=liveItems(); if(!it.length) return show('expAlert','No sales to export yet.','warn');
+  save(`sales-pieces-${stamp()}.csv`, toCSV([['Sale #','Date','Time','SKU','Title','Artist','Short Center role','Medium','Price','Payment method','Rung up without label'],
+    ...it.map(i=>{const d=new Date(i.time);return [i.sale,d.toLocaleDateString(),d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),i.sku,i.title,i.artist,i.role,i.medium,i.price.toFixed(2),i.method,i.manual?'Yes':''];})]),'expAlert'); };
+$('expArtists').onclick=()=>{ const r=byArtist(); if(!r.length) return show('expAlert','No sales to export yet.','warn');
+  save(`artist-payouts-${stamp()}.csv`, toCSV([['Artist','Short Center role','Pieces sold','Sales total','Org keeps ('+(settings.commission||0)+'%)','Artist payout'],...r.map(x=>[x.artist,x.role,x.count,x.total.toFixed(2),x.org.toFixed(2),x.payout.toFixed(2)])]),'expAlert'); };
+$('expBackup').onclick=()=> save(`register-backup-${stamp()}.json`, JSON.stringify({version:1,settings,sales,catalog},null,1),'expAlert');
+$('restoreFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.sales)) throw new Error('not a register backup');
+    sales=d.sales; if(Array.isArray(d.catalog)) catalog=d.catalog; if(d.settings) settings=Object.assign(settings,d.settings);
+    store('pos_sales',sales); store('pos_catalog',catalog); store('pos_settings',settings); $('saleName').value=settings.saleName; $('taxPct').value=settings.taxPct; $('commission').value=settings.commission; saveSettings(); renderCatStatus();
+    show('resetAlert',`Restored ${sales.length} sales.`,'ok'); }catch(err){ show('resetAlert','That file is not a register backup.','err'); } }; r.readAsText(f); };
+let resetArmed=false;
+$('resetSales').onclick=()=>{ if(!resetArmed){ resetArmed=true; $('resetSales').textContent='Tap again: this deletes every sale'; setTimeout(()=>{resetArmed=false;$('resetSales').textContent='Clear all sales…';},4000); return; }
+  sales=[]; cart=[]; store('pos_sales',sales); store('pos_cart',cart); resetArmed=false; $('resetSales').textContent='Clear all sales…'; renderCart(); show('resetAlert','All sales cleared. Your catalog is still loaded.','ok'); };
+
+/* ---------- cloud backup ---------- */
+$('cloudUrl').value=settings.cloudUrl||''; $('deviceName').value=settings.device||''; $('cloudCode').value=settings.code||'';
+$('cloudUrl').oninput=$('deviceName').oninput=$('cloudCode').oninput=()=>{ settings.cloudUrl=$('cloudUrl').value.trim(); settings.device=$('deviceName').value.trim(); settings.code=$('cloudCode').value; store('pos_settings',settings); renderCloud(); };
+async function post(payload){
+  const r=await fetch(settings.cloudUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({code:settings.code},payload))});
+  let j; try{ j=await r.json(); }catch(e){ return {ok:false,error:'not-json'}; }
+  return j;
+}
+let cloudError='';
+const validUrl=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+/i.test(u||'');
+function saleRows(s,event){ return s.items.map(i=>({sale:s.id,time:s.time,event,sku:i.sku,title:i.title,artist:i.artist,role:i.role||'',medium:i.medium||'',price:+i.price||0,method:s.method,total:s.total,tax:s.tax,manual:!!i.manual})); }
+function enqueue(s,event){ queue.push({key:`${settings.device||'Register'}|${s.id}|${event}|${event==='Sale'?'':Date.now()}`,device:settings.device||'Register',sale:settings.saleName||'',rows:saleRows(s,event)}); store('pos_queue',queue); renderCloud(); flush(); }
+let flushing=false;
+async function flush(){
+  if(flushing||!queue.length||!validUrl(settings.cloudUrl)) return renderCloud();
+  if(navigator.onLine===false) return renderCloud();
+  flushing=true;
+  try{
+    cloudError='';
+    while(queue.length){
+      const res=await post(queue[0]);
+      if(res.ok){ queue.shift(); store('pos_queue',queue); settings.lastSync=new Date().toISOString(); store('pos_settings',settings); renderCloud(); continue; }
+      cloudError=res.error||'error';
+      if(cloudError==='wrong-passcode'){ flushing=false; lockNow('The passcode has changed. Enter the new one. Your sales are kept and will send after you unlock.'); return; }
+      break;
+    }
+  }catch(e){ /* offline or blocked: keep queue, retry later */ }
+  flushing=false; renderCloud();
+}
+function renderCloud(){
+  const el=$('cloudStatus');
+  if(!settings.cloudUrl){ el.textContent='Online backup: off'; return; }
+  if(!validUrl(settings.cloudUrl)){ el.textContent='Online backup: check the URL'; el.style.color='var(--err)'; return; }
+  if(cloudError){ el.style.color='var(--err)'; el.textContent=`☁ Backup problem (${cloudError}), ${queue.length} waiting`; return; }
+  el.style.color = queue.length? 'var(--warn)':'var(--ok)';
+  el.textContent = queue.length? `☁ ${queue.length} waiting to back up` : '☁ Backed up'+(settings.lastSync?' · '+new Date(settings.lastSync).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'');
+}
+setInterval(flush,30000); window.addEventListener('online',flush);
+$('cloudTest').onclick=async()=>{
+  if(!validUrl(settings.cloudUrl)) return show('cloudAlert','Paste the web app URL first. It starts with https://script.google.com/macros/s/ and ends with /exec.','err');
+  try{ const res=await post({key:'test|'+Date.now(),device:settings.device||'Register',sale:settings.saleName||'',rows:[{sale:0,time:new Date().toISOString(),event:'Test',sku:'TEST',title:'Test row: delete me',artist:'',role:'',medium:'',price:0,method:'',total:0,tax:0,manual:false}]});
+    if(res.ok) show('cloudAlert','Test row added. Check the Sales tab in your Google Sheet, then delete it.','ok');
+    else show('cloudAlert',errText(res.error),'err'); }
+  catch(e){ show('cloudAlert','Could not reach Google. Check your internet connection. (Online backup does not work inside Claude; use the GitHub Pages version.)','err'); }
+};
+function errText(e){ return ({ 'wrong-passcode':'Wrong passcode. It must match PASSCODE in your Apps Script exactly.',
+  'passcode-not-set':'Your Apps Script still has the placeholder passcode. Change PASSCODE in the script, save, then Deploy → Manage deployments → Edit → New version.',
+  'not-json':'Google didn\'t answer like the backup script. Check the URL ends in /exec and the deployment\'s "Who has access" is set to Anyone.' })[e] || ('Backup error: '+e); }
+$('cloudAll').onclick=()=>{ if(!validUrl(settings.cloudUrl)) return show('cloudAlert','Paste the web app URL first.','err');
+  const live=sales.filter(s=>!s.voided); live.forEach(s=>queue.push({key:`${settings.device||'Register'}|${s.id}|Sale|`,device:settings.device||'Register',sale:settings.saleName||'',rows:saleRows(s,'Sale')}));
+  store('pos_queue',queue); flush(); show('cloudAlert',`Sending ${live.length} sales. Any already in the sheet are skipped.`,'ok'); };
+
+/* ---------- receipts ---------- */
+let rcptSale=null;
+function rcptDate(s){ const d=new Date(s.time); return d.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})+' '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+function receiptText(s){
+  const W=34, line=(a,b)=>{ a=String(a); b=String(b); const room=W-b.length-1; return (a.length>room?a.slice(0,room-1)+'…':a).padEnd(room)+' '+b; };
+  const L=[]; const head=settings.rcHead||settings.saleName||'Art Sale';
+  L.push(head); if(settings.saleName&&settings.rcHead) L.push(settings.saleName); if(settings.rcContact) L.push(settings.rcContact);
+  L.push(''); L.push(`Receipt #${s.id}${settings.device?' · '+settings.device:''}`); L.push(rcptDate(s)); if(s.voided) L.push('*** VOIDED ***');
+  L.push('-'.repeat(W));
+  s.items.forEach(i=>{ L.push(line(i.title,fmt(i.price))); L.push('  by '+i.artist); if(i.medium) L.push('  '+i.medium); L.push('  Item '+i.sku); });
+  L.push('-'.repeat(W));
+  L.push(line('Subtotal',fmt(s.sub))); if(s.tax) L.push(line(`Tax (${settings.taxPct||0}%)`,fmt(s.tax))); L.push(line('TOTAL',fmt(s.total)));
+  L.push(line('Paid by '+s.method, s.tendered!=null?fmt(s.tendered):fmt(s.total))); if(s.tendered!=null) L.push(line('Change',fmt(s.tendered-s.total)));
+  L.push(''); L.push(`${s.items.length} piece${s.items.length===1?'':'s'}`);
+  if(settings.rcFoot) { L.push(''); L.push(settings.rcFoot); }
+  return L.join('\n');
+}
+function receiptHTML(s){
+  const head=settings.rcHead||settings.saleName||'Art Sale';
+  return `<div class="c big">${esc(head)}</div>`+
+    (settings.saleName&&settings.rcHead?`<div class="c">${esc(settings.saleName)}</div>`:'')+
+    (settings.rcContact?`<div class="c small">${esc(settings.rcContact)}</div>`:'')+
+    `<div class="hr"></div><div class="r"><span>Receipt #${s.id}</span><span>${esc(rcptDate(s))}</span></div>`+
+    (s.voided?`<div class="c big">*** VOIDED ***</div>`:'')+`<div class="hr"></div>`+
+    s.items.map(i=>`<div class="r"><b>${esc(i.title)}</b><b>${fmt(i.price)}</b></div><div class="small">by ${esc(i.artist)}${i.medium?' · '+esc(i.medium):''}</div><div class="small" style="margin-bottom:6px">Item ${esc(i.sku)}</div>`).join('')+
+    `<div class="hr"></div><div class="r"><span>Subtotal</span><span>${fmt(s.sub)}</span></div>`+
+    (s.tax?`<div class="r"><span>Tax (${settings.taxPct||0}%)</span><span>${fmt(s.tax)}</span></div>`:'')+
+    `<div class="r big"><span>TOTAL</span><span>${fmt(s.total)}</span></div>`+
+    `<div class="r"><span>Paid by ${esc(s.method)}</span><span>${fmt(s.tendered!=null?s.tendered:s.total)}</span></div>`+
+    (s.tendered!=null?`<div class="r"><span>Change</span><span>${fmt(s.tendered-s.total)}</span></div>`:'')+
+    `<div class="hr"></div><div class="c small">${s.items.length} piece${s.items.length===1?'':'s'}</div>`+
+    (settings.rcFoot?`<div class="c" style="margin-top:6px">${esc(settings.rcFoot)}</div>`:'');
+}
+function openReceipt(id){ rcptSale=sales.find(s=>s.id===id); if(!rcptSale) return; $('receipt').innerHTML=receiptHTML(rcptSale); $('rTo').value=''; hide('rAlert'); $('rcptWrap').classList.add('on'); }
+window.openReceipt=openReceipt;
+$('rDone').onclick=()=>{ $('rcptWrap').classList.remove('on'); $('scan').focus(); };
+$('rPrint').onclick=()=>{ try{ window.print(); }catch(e){ show('rAlert','Printing is blocked here. Use the GitHub Pages version of the register to print.','err'); } };
+const rcptSubject=()=>`Your receipt from ${settings.rcHead||settings.saleName||'the art sale'} (#${rcptSale.id})`;
+$('rEmail').onclick=()=>{ const to=$('rTo').value.trim();
+  if(to && !/@/.test(to)) return show('rAlert','That doesn\'t look like an email address. Use Text for a phone number.','err');
+  location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(rcptSubject())}&body=${encodeURIComponent(receiptText(rcptSale))}`;
+  show('rAlert','Your email app should open with the receipt filled in. Press Send there.','ok'); };
+$('rText').onclick=()=>{ const to=$('rTo').value.replace(/[^\d+]/g,'');
+  const sep=/iPhone|iPad|Mac/i.test(navigator.userAgent)?'&':'?';
+  location.href=`sms:${to}${sep}body=${encodeURIComponent(receiptText(rcptSale))}`;
+  show('rAlert','Your messages app should open with the receipt filled in. Press Send there.','ok'); };
+$('rCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(receiptText(rcptSale)); show('rAlert','Receipt copied. Paste it into any message.','ok'); }catch(e){ show('rAlert','Copy was blocked by the browser.','err'); } };
+
+/* ---------- passcode lock ---------- */
+async function sha(s){ try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('art-register|'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
+function lockNow(why){ settings.unlockedUntil=0; store('pos_settings',settings); stopCam&&stopCam(); $('lock').classList.remove('off'); $('lockUrlWrap').style.display=validUrl(settings.cloudUrl)?'none':'block'; $('lockCode').value=''; if(why) show('lockAlert',why,'warn'); else hide('lockAlert'); setTimeout(()=>(validUrl(settings.cloudUrl)?$('lockCode'):$('lockUrl')).focus(),50); }
+function unlockUI(){ $('lock').classList.add('off'); hide('lockAlert'); renderCloud(); flush(); if(document.querySelector('#tabs .on').dataset.t==='register') setTimeout(()=>$('scan').focus(),50); }
+$('lockBtn').onclick=()=>lockNow();
+$('lockForm').onsubmit=async e=>{
+  e.preventDefault();
+  const code=$('lockCode').value; if(!code) return show('lockAlert','Enter the passcode.','err');
+  if(!validUrl(settings.cloudUrl)){ const u=$('lockUrl').value.trim(); if(!validUrl(u)) return show('lockAlert','Paste the backup web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.','err'); settings.cloudUrl=u; $('cloudUrl').value=u; }
+  show('lockAlert','Checking…','ok');
+  const prevCode=settings.code; settings.code=code;
+  try{
+    const res=await post({check:true});
+    if(!res.ok){ settings.code=prevCode; return show('lockAlert',errText(res.error),'err'); }
+    settings.codeHash=await sha(code);
+  }catch(err){
+    // offline: accept only the passcode this device last unlocked with
+    if(!(settings.codeHash && settings.codeHash===await sha(code))){ settings.code=prevCode; return show('lockAlert','No internet, and this device has never been unlocked with that passcode. Connect to Wi-Fi and try again.','err'); }
+  }
+  settings.unlockedUntil=Date.now()+12*3600*1000; $('cloudCode').value=code; store('pos_settings',settings); unlockUI();
+};
+
+/* ---------- boot ---------- */
+$('saleNameShow').textContent=settings.saleName;
+renderCatStatus(); renderCart(); renderCloud();
+if(Date.now()<(settings.unlockedUntil||0)) unlockUI(); else lockNow();
+if(!catalog.length){ document.querySelector('[data-t=setup]').click(); }
+
+</script>
+</body>
+</html>
