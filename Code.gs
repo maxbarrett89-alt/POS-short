@@ -2,6 +2,7 @@
  * Art Sale Register: online backup.
  * Paste this into Extensions > Apps Script of a Google Sheet, then deploy it as a web app.
  * Each completed sale from the register arrives as one row per piece in the "Sales" tab.
+ * The register also loads its catalog (artists and prices) from the "Catalog" tab.
  *
  * STEP 1: change the passcode below to your own (letters and numbers, no spaces needed).
  * Everyone using the register types this same passcode to unlock it.
@@ -19,6 +20,11 @@ function doPost(e) {
   if (PASSCODE === 'change-this-code') return reply({ ok: false, error: 'passcode-not-set' });
   if (String(data.code || '') !== PASSCODE) return reply({ ok: false, error: 'wrong-passcode' });
   if (data.check) return reply({ ok: true });
+  if (data.getCatalog) {
+    const cat = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Catalog');
+    if (!cat) return reply({ ok: false, error: 'no-catalog-tab' });
+    return reply({ ok: true, catalog: cat.getDataRange().getDisplayValues() });
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {

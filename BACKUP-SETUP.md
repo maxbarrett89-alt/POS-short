@@ -32,6 +32,8 @@ The Art Sale Register is locked with a passcode, and it sends every sale to a Go
 The top of the register now shows **☁ Backed up**, or **☁ 2 waiting to back up** while it's offline. Waiting sales send themselves when the internet comes back.
 
 ## Notes
+- **The catalog:** the register reads the **Catalog** tab of this same sheet (SKU, Title / description, Artist, Short Center role, Asking price and so on). Fill in Item #, Type and Medium, and the SKU column builds itself.
+- **Updating the script:** after pasting a newer Code.gs, save, then **Deploy → Manage deployments → Edit → Version: New version → Deploy**. The URL stays the same.
 - **More than one device:** use the same URL on each, with a different register name on each.
 - **Voids:** a voided sale adds rows marked **Voided**. Restoring it adds rows marked **Restored**. The original rows stay, so you have a full history.
 - **Sales from before you set this up:** tap **Send all past sales**. Sales already in the sheet are skipped.

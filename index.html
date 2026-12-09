@@ -91,6 +91,7 @@
       <input type="text" id="lockUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
     </div>
     <input type="password" id="lockCode" placeholder="Passcode" autocomplete="current-password">
+    <p class="note" style="margin:8px 0 0"><a href="#" id="lockChangeUrl" style="color:var(--accent)">Change backup URL</a></p>
     <button class="btn big" style="width:100%;margin-top:12px" type="submit">Unlock</button>
     <div class="alert" id="lockAlert"></div>
   </form>
@@ -203,8 +204,10 @@
 <section id="s-setup">
   <div class="card">
     <h2>1 · Load your catalog</h2>
-    <p class="note">In the Art Catalog sheet, download the <b>Catalog</b> tab as a CSV and choose it here. The register looks up artist and price by SKU.</p>
+    <p class="note">The register looks up artist and price by SKU. It loads the <b>Catalog</b> tab of your backup Google Sheet automatically each time it unlocks. Tap the button after changing prices or adding pieces during a sale.</p>
     <div class="row">
+      <button class="btn" id="loadGoogle">Load catalog from Google</button>
+      <span class="note">or a CSV file:</span>
       <input type="file" id="csvFile" accept=".csv,text/csv">
       <button class="btn ghost" id="useLabelStudio" style="display:none">Use catalog from Label Studio</button>
     </div>
@@ -305,16 +308,18 @@ function parseCSV(text){const rows=[];let row=[],f='',q=false;
   if(f!==''||row.length){row.push(f);rows.push(row);}
   return rows.filter(r=>r.some(v=>v.trim()!==''));}
 const strip=s=>(s||'').replace(/\s*\([A-Z0-9]{1,5}\)\s*$/,'').trim();
-function importCSV(text,src){
-  const rows=parseCSV(text); if(rows.length<2) return show('catAlert','That file has no rows.','err');
+function importCSV(text,src){ importRows(parseCSV(text),src); }
+function importRows(rows,src,quiet){
+  rows=(rows||[]).filter(r=>r.some(v=>String(v).trim()!==''));
+  if(rows.length<2) return show('catAlert', src==='Google'?'The Catalog tab in your Google Sheet has no pieces yet.':'That file has no rows.', src==='Google'?'warn':'err');
   const h=rows[0].map(x=>x.trim().toLowerCase()); const c=(...n)=>{for(const k of n){const i=h.indexOf(k.toLowerCase());if(i>=0)return i;}return -1;};
   const C={sku:c('SKU'),title:c('Title / description','Title'),artist:c('Artist'),role:c('Short Center role','Short Center student'),price:c('Asking price','Price'),med:c('Medium'),med2:c('Medium 2'),status:c('Status')};
   if(C.sku<0) return show('catAlert','No "SKU" column found. Export the Catalog tab of your Art Catalog sheet.','err');
-  const g=(r,k)=>C[k]>=0?(r[C[k]]||'').trim():'';
+  const g=(r,k)=>C[k]>=0?String(r[C[k]]==null?'':r[C[k]]).trim():'';
   catalog=rows.slice(1).map(r=>({sku:g(r,'sku').toUpperCase(),title:g(r,'title')||'Untitled',artist:artistName(g(r,'artist')),role:g(r,'role'),price:money(g(r,'price')),medium:[strip(g(r,'med')),strip(g(r,'med2'))].filter(Boolean).join(' + '),status:g(r,'status')})).filter(i=>i.sku);
   store('pos_catalog',catalog); renderCatStatus();
   const noPrice=catalog.filter(i=>i.price==null).length;
-  show('catAlert',`Loaded ${catalog.length} pieces from ${src}.`+(noPrice?` ${noPrice} have no asking price; you'll type a price when you scan those.`:''), noPrice?'warn':'ok');
+  if(quiet) return; show('catAlert',`Loaded ${catalog.length} pieces from ${src==='Google'?'your Google Sheet':src}.`+(noPrice?` ${noPrice} have no asking price; you'll type a price when you scan those.`:''), noPrice?'warn':'ok');
 }
 $('csvFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importCSV(r.result,f.name);r.readAsText(f);};
 const ls=load('als_items',null);
@@ -497,7 +502,7 @@ async function post(payload){
   return j;
 }
 let cloudError='';
-const validUrl=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+/i.test(u||'');
+const validUrl=u=>/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec\/?$/i.test((u||'').trim());
 function saleRows(s,event){ return s.items.map(i=>({sale:s.id,time:s.time,event,sku:i.sku,title:i.title,artist:i.artist,role:i.role||'',medium:i.medium||'',price:+i.price||0,method:s.method,total:s.total,tax:s.tax,manual:!!i.manual})); }
 function enqueue(s,event){ queue.push({key:`${settings.device||'Register'}|${s.id}|${event}|${event==='Sale'?'':Date.now()}`,device:settings.device||'Register',sale:settings.saleName||'',rows:saleRows(s,event)}); store('pos_queue',queue); renderCloud(); flush(); }
 let flushing=false;
@@ -531,7 +536,7 @@ $('cloudTest').onclick=async()=>{
   try{ const res=await post({key:'test|'+Date.now(),device:settings.device||'Register',sale:settings.saleName||'',rows:[{sale:0,time:new Date().toISOString(),event:'Test',sku:'TEST',title:'Test row: delete me',artist:'',role:'',medium:'',price:0,method:'',total:0,tax:0,manual:false}]});
     if(res.ok) show('cloudAlert','Test row added. Check the Sales tab in your Google Sheet, then delete it.','ok');
     else show('cloudAlert',errText(res.error),'err'); }
-  catch(e){ show('cloudAlert','Could not reach Google. Check your internet connection. (Online backup does not work inside Claude; use the GitHub Pages version.)','err'); }
+  catch(e){ show('cloudAlert', navigator.onLine===false?'No internet connection.':'Couldn\'t reach your backup script. Make sure this is the "Web app" URL ending in /exec, and that "Who has access" is Anyone. Open the URL in a new tab: it should say "Art Sale Register backup is running."','err'); }
 };
 function errText(e){ return ({ 'wrong-passcode':'Wrong passcode. It must match PASSCODE in your Apps Script exactly.',
   'passcode-not-set':'Your Apps Script still has the placeholder passcode. Change PASSCODE in the script, save, then Deploy → Manage deployments → Edit → New version.',
@@ -539,6 +544,19 @@ function errText(e){ return ({ 'wrong-passcode':'Wrong passcode. It must match P
 $('cloudAll').onclick=()=>{ if(!validUrl(settings.cloudUrl)) return show('cloudAlert','Paste the web app URL first.','err');
   const live=sales.filter(s=>!s.voided); live.forEach(s=>queue.push({key:`${settings.device||'Register'}|${s.id}|Sale|`,device:settings.device||'Register',sale:settings.saleName||'',rows:saleRows(s,'Sale')}));
   store('pos_queue',queue); flush(); show('cloudAlert',`Sending ${live.length} sales. Any already in the sheet are skipped.`,'ok'); };
+
+/* ---------- catalog from Google ---------- */
+async function loadGoogleCatalog(quiet){
+  if(!validUrl(settings.cloudUrl)){ if(!quiet) show('catAlert','Set up the backup first (Setup → Automatic online backup).','err'); return false; }
+  try{
+    const res=await post({getCatalog:true});
+    if(res.ok && Array.isArray(res.catalog)){ importRows(res.catalog,'Google',quiet); if(quiet) renderCatStatus(); return true; }
+    if(res.ok){ show('catAlert','Your Google script is the older version. Paste the new Code.gs into Apps Script, save, then Deploy → Manage deployments → Edit → New version.','err'); return false; }
+    if(res.error==='no-catalog-tab'){ show('catAlert','Your Google Sheet has no tab named "Catalog".','err'); return false; }
+    show('catAlert',errText(res.error),'err'); return false;
+  }catch(e){ if(!quiet) show('catAlert','Couldn\'t reach Google. The register keeps using the catalog it last loaded ('+catalog.length+' pieces).','warn'); return false; }
+}
+$('loadGoogle').onclick=async()=>{ $('loadGoogle').disabled=true; show('catAlert','Loading…','ok'); await loadGoogleCatalog(false); $('loadGoogle').disabled=false; };
 
 /* ---------- receipts ---------- */
 let rcptSale=null;
@@ -590,30 +608,39 @@ $('rCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(receiptTe
 
 /* ---------- passcode lock ---------- */
 async function sha(s){ try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('art-register|'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
-function lockNow(why){ settings.unlockedUntil=0; store('pos_settings',settings); stopCam&&stopCam(); $('lock').classList.remove('off'); $('lockUrlWrap').style.display=validUrl(settings.cloudUrl)?'none':'block'; $('lockCode').value=''; if(why) show('lockAlert',why,'warn'); else hide('lockAlert'); setTimeout(()=>(validUrl(settings.cloudUrl)?$('lockCode'):$('lockUrl')).focus(),50); }
+function lockNow(why){ settings.unlockedUntil=0; store('pos_settings',settings); stopCam&&stopCam(); $('lock').classList.remove('off'); $('lockUrlWrap').style.display=validUrl(settings.cloudUrl)?'none':'block'; $('lockUrl').value=settings.cloudUrl||''; $('lockCode').value=''; if(why) show('lockAlert',why,'warn'); else hide('lockAlert'); setTimeout(()=>(validUrl(settings.cloudUrl)?$('lockCode'):$('lockUrl')).focus(),50); }
 function unlockUI(){ $('lock').classList.add('off'); hide('lockAlert'); renderCloud(); flush(); if(document.querySelector('#tabs .on').dataset.t==='register') setTimeout(()=>$('scan').focus(),50); }
 $('lockBtn').onclick=()=>lockNow();
+$('lockChangeUrl').onclick=e=>{ e.preventDefault(); $('lockUrlWrap').style.display='block'; $('lockUrl').value=settings.cloudUrl||''; $('lockUrl').focus(); };
 $('lockForm').onsubmit=async e=>{
   e.preventDefault();
   const code=$('lockCode').value; if(!code) return show('lockAlert','Enter the passcode.','err');
-  if(!validUrl(settings.cloudUrl)){ const u=$('lockUrl').value.trim(); if(!validUrl(u)) return show('lockAlert','Paste the backup web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.','err'); settings.cloudUrl=u; $('cloudUrl').value=u; }
+  const prevUrl=settings.cloudUrl;
+  if($('lockUrlWrap').style.display!=='none'){ const u=$('lockUrl').value.trim();
+    if(!validUrl(u)) return show('lockAlert','That isn\'t the web app URL. In Apps Script, go to Deploy → Manage deployments and copy the "Web app" URL. It starts with https://script.google.com/macros/s/ and ends with /exec.','err');
+    settings.cloudUrl=u; }
   show('lockAlert','Checking…','ok');
   const prevCode=settings.code; settings.code=code;
   try{
     const res=await post({check:true});
-    if(!res.ok){ settings.code=prevCode; return show('lockAlert',errText(res.error),'err'); }
+    if(!res.ok){ settings.code=prevCode; if(res.error==='not-json') settings.cloudUrl=prevUrl; return show('lockAlert',errText(res.error),'err'); }
     settings.codeHash=await sha(code);
+    setTimeout(()=>loadGoogleCatalog(true),0);
   }catch(err){
-    // offline: accept only the passcode this device last unlocked with
-    if(!(settings.codeHash && settings.codeHash===await sha(code))){ settings.code=prevCode; return show('lockAlert','No internet, and this device has never been unlocked with that passcode. Connect to Wi-Fi and try again.','err'); }
+    // could not reach the script: offline, or the script isn't set up right
+    const reallyOffline = navigator.onLine===false;
+    if(settings.codeHash && settings.codeHash===await sha(code) && settings.cloudUrl===prevUrl){ /* known device + same URL: allow offline unlock */ }
+    else { settings.code=prevCode; settings.cloudUrl=prevUrl;
+      return show('lockAlert', reallyOffline ? 'No internet connection. Connect to Wi-Fi and try again.'
+        : 'Couldn\'t reach your backup script. Check: (1) the URL is the "Web app" URL ending in /exec, (2) in Deploy → Manage deployments, "Who has access" is Anyone. Tip: open the URL in a new tab; it should say "Art Sale Register backup is running."','err'); }
   }
-  settings.unlockedUntil=Date.now()+12*3600*1000; $('cloudCode').value=code; store('pos_settings',settings); unlockUI();
+  settings.unlockedUntil=Date.now()+12*3600*1000; $('cloudCode').value=code; $('cloudUrl').value=settings.cloudUrl; store('pos_settings',settings); unlockUI();
 };
 
 /* ---------- boot ---------- */
 $('saleNameShow').textContent=settings.saleName;
 renderCatStatus(); renderCart(); renderCloud();
-if(Date.now()<(settings.unlockedUntil||0)) unlockUI(); else lockNow();
+if(Date.now()<(settings.unlockedUntil||0)){ unlockUI(); loadGoogleCatalog(true); } else lockNow();
 if(!catalog.length){ document.querySelector('[data-t=setup]').click(); }
 
 </script>

@@ -4,7 +4,7 @@ A passcode-locked checkout app for Short Center art sales. Live at **https://max
 
 ## What it does
 - **Scans** labels with a USB or Bluetooth barcode scanner, or with the phone or tablet camera (tap **Camera** and allow access).
-- **Fills in** the artist, Short Center role and price from the art catalog. Pieces with no label can be added by typing the artist and price.
+- **Fills in** the artist, Short Center role and price from the Catalog tab of your Google Sheet. Pieces with no label can be added by typing the artist and price.
 - **Warns** if a piece is already in the sale or was already sold.
 - **Takes payment** by cash (with change), card, Venmo, Zelle, Cash App or other.
 - **Customer receipts:** print (80 mm receipt printers or regular paper), email, text or copy. Past receipts can be reopened from the Sales tab.
@@ -15,7 +15,7 @@ A passcode-locked checkout app for Short Center art sales. Live at **https://max
 
 ## Setup
 1. **Backup and passcode:** follow [BACKUP-SETUP.md](BACKUP-SETUP.md).
-2. **Catalog:** in the Art Catalog sheet, download the **Catalog** tab as a CSV. In the register, go to **Setup → Load your catalog** and choose it.
+2. **Catalog:** add your pieces to the **Catalog** tab of the backup Google Sheet. The register loads it automatically each time it unlocks; tap **Setup → Load catalog from Google** to refresh during a sale. Loading a CSV file still works too.
 3. **Sale settings:** in **Setup**, fill in the sale name, tax, and receipt header and footer.
 
 ## Files
